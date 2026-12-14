@@ -132,6 +132,12 @@ allowed-tools: [Bash]
      - `📦 버전    <current>  ✅ 최신` 형태면 `current_version == latest_version == <current>`로 둔다.
    - 새 `📦 버전` 줄을 찾지 못하면 구 runtime fallback으로 `설치된 버전:` 줄의 마지막 SemVer token을 `current_version`, `최신 버전:` 줄의 마지막 SemVer token을 `latest_version`으로 사용한다.
    - branch signal은 새 출력에서 `🆙 업데이트 가능` row, `레거시 파일 감지` section, `user-scope plugin 잔여물` section을 우선 사용한다.
+   - 코디네이터 signal(#1576): `🧭 코디네이터` row가 `ok`가 아니면 그것도 exit 2의 원인이다. 버전 갱신 신호와 구분해 "코디네이터 변경 예정" 줄을 출력한다.
+     - `missing` → `🧭 코디네이터 변경 예정: 설치(harness install)`
+     - `outdated` → `🧭 코디네이터 변경 예정: 갱신(harness install)`
+     - `bot_pending` → `🧭 코디네이터 변경 예정: 상태 폴더만 — 팀장 bot 승인 필요`. row 아래 remediation(비서에게 보낼 `orca bot create --offer …` 명령)을 그대로 보이고, 오너가 Orca 카드에서 팀장 bot을 승인한 뒤 다시 Apply해야 자동화·bot 폴더 파일이 만들어진다고 알린다.
+     - `prerequisite_missing` → `🧭 코디네이터 변경 예정: 없음 — 필요 도구 없음(<도구>)`. 도구는 대신 설치하지 않으며, 설치하기 전에는 Apply 뒤에도 exit 2가 남는다(오너 결정 #1565).
+     - 다른 신호 없이 코디네이터 signal만 있으면 `target_version = current_version`으로 두고 "🧭 코디네이터를 설치·갱신하시겠습니까? (yes/no)"를 묻는다(no → 변경 없이 종료). `prerequisite_missing`만 있으면 묻지 않고 설치할 도구 이름을 출력한 뒤 종료한다.
    - modern signal이 없으면 구 `상태:` 줄 prefix를 fallback으로 사용한다.
      - `업데이트 가능` → 업데이트 가능
      - `cleanup 필요 (현재 버전` 또는 `cleanup 필요 (WARN` → target legacy cleanup
@@ -170,6 +176,7 @@ allowed-tools: [Bash]
      sh $TMP_PKG/pkg/h2-update.sh --target <target> --dry-run [--backup]
      ```
      `--dry-run` flag가 있으면 결과 출력 후 종료.
+   - 코디네이터 외부 동작 확인(#1576): Apply를 묻기 전에 dry-run 출력의 `would run coordinator:`·`would create coordinator state dir only` 줄(Orca bot 확인 명령, 설치 스크립트 명령, 상태 폴더)을 다시 보인다. 이 확인이 GitHub 라벨·Orca 작업 공간·Orca 자동화·팀장 bot 폴더 파일을 만드는 유일한 사용자 확인이다. `h2-update.sh`를 사람 확인 없이 직접 부르는 경로에서도 같은 동작이 실행된다.
    - "Apply / Cancel" 요청. Cancel → 변경 없이 종료.
    - Apply:
      ```text
@@ -179,6 +186,7 @@ allowed-tools: [Bash]
 3. **Post-apply result**
    - `<target>/.harness-helm/install-manifest.json` 경로를 출력.
    - `<target>/.harness-helm/bin/harness(.exe)` 경로와 `install-manifest.json.runtime_binary` evidence를 출력.
+   - 코디네이터 적용 결과(#1576): `install-manifest.json.coordinator`를 `🧭 코디네이터 적용 결과: <status> <version> (<state_dir>)`로 출력한다. `bot_pending`이면 remediation(비서에게 보낼 명령)과 "팀장 bot 승인 뒤 `/h2:doctor`를 다시 실행"을, `prerequisite_missing`이면 설치할 도구 이름을, 그 밖에 `ok`가 아니면 `errors`를 함께 출력한다. 전체 status가 `partial`이어도 payload 적용은 되돌리지 않았다고 알린다.
    - 다음 권장 명령(`/h2:plan` 또는 `/h2:context`)을 한 줄 안내.
 
 ## 부트스트랩 설치
