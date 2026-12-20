@@ -177,10 +177,11 @@ allowed-tools: [Bash]
      ```
      `--dry-run` flag가 있으면 결과 출력 후 종료.
    - 코디네이터 외부 동작 확인(#1576): Apply를 묻기 전에 dry-run 출력의 `would run coordinator:`·`would create coordinator state dir only` 줄(Orca bot 확인 명령, 설치 스크립트 명령, 상태 폴더)을 다시 보인다. 이 확인이 GitHub 라벨·Orca 작업 공간·Orca 자동화·팀장 bot 폴더 파일을 만드는 유일한 사용자 확인이다. `h2-update.sh`를 사람 확인 없이 직접 부르는 경로에서도 같은 동작이 실행된다.
+   - 팀장 bot 폴더 파일 확인(#2465): 갱신 dry-run 출력에 `bot-files-changed: <n>`이 있고 n이 1 이상일 때만 Apply 확인 전에 한 번 묻는다. 바뀔 파일이 없으면(`0`, 같은 payload로 다시 갱신) 묻지 않고, 신규 설치(`bot-files-changed` 줄 없음)와 `bot-folder-error` 줄이 있을 때도 묻지 않는다. 질문은 "팀장 bot 폴더 파일 <n>개를 덮어쓸까요?"이고 dry-run의 `bot-folder:` 경로와 `bot-file: 바뀜|새로 만듦` 줄(파일, 더한·지운 줄 수)을 함께 보인다. 승인하면 아래 Apply를 그대로 실행하고, 거절하면 Apply 명령에 `--keep-bot-files`를 붙인다. 이 플래그는 갱신에서만 효과가 있어 설치기가 bot 폴더 파일과 `.h2-prev`를 쓰지 않고, 파일별 바뀔 줄 수·이번 payload 버전·다시 적용하는 방법(`/h2:doctor`를 플래그 없이 다시 실행하거나 플래그 없이 `h2-update.sh` 실행)을 출력한다. 거절해도 바이너리·상태 폴더·자동화 갱신은 그대로 진행한다. 질문은 이 doctor 흐름에서만 하고 설치기(`harness install`, `h2-update.sh`)는 묻지 않는다: 플래그 없이 직접 실행하면 지금처럼 바뀐 파일만 덮어쓴다(차단 훅 수정이 빠지지 않게 하려는 것이다). 갱신은 `install.env`의 `LEAD_BOT`과 `bot.json` id로 찾은 기존 팀장 bot 폴더를 이름과 관계없이 그대로 쓰며 새 폴더를 만들거나 옮기지 않는다. 팀장 bot 폴더는 신규 설치 때만 만들어지고, 폴더 이름은 Orca가 bot 이름으로 정한다. 그래서 설치기는 프로젝트 이름(저장소 이름을 소문자 kebab-case로 바꾼 값, 상태 폴더가 긴 이름이면 긴 이름의 kebab-case)으로 `<별칭>-<프로젝트 이름>` bot 만들기를 안내한다.
    - "Apply / Cancel" 요청. Cancel → 변경 없이 종료.
    - Apply:
      ```text
-     sh $TMP_PKG/pkg/h2-update.sh --target <target> [--backup]
+     sh $TMP_PKG/pkg/h2-update.sh --target <target> [--backup] [--keep-bot-files]
      ```
 
 3. **Post-apply result**
